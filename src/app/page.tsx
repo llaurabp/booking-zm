@@ -1,65 +1,119 @@
-import Image from "next/image";
+'use client'
 
-export default function Home() {
+import { useState } from 'react'
+import { motion } from 'framer-motion'
+import { MapPin } from 'lucide-react'
+import { usePackages } from '@/hooks/usePackages'
+import { PackageCard } from '@/components/packages/package-card'
+import { PackageCardSkeleton } from '@/components/packages/package-card-skeleton'
+import { PackageFiltersForm } from '@/components/packages/package-filters'
+import type { PackageFilters } from '@/types'
+
+export default function HomePage() {
+  const [filters, setFilters] = useState<PackageFilters>({})
+  const { data: packages, isLoading, isFetching, refetch } = usePackages(filters)
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="container mx-auto px-4 py-8 md:px-6">
+      <motion.section
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+        className="mb-10 text-center"
+      >
+        <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
+          Pacotes turísticos para o Chile
+        </h1>
+        <p className="mt-2 text-muted-foreground md:text-lg">
+          Descubra Santiago, Atacama, Patagônia e mais. Reserve com facilidade e garanta sua vaga.
+        </p>
+      </motion.section>
+
+      <motion.section
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.3, delay: 0.1 }}
+        className="mb-8"
+      >
+        <PackageFiltersForm
+          filters={filters}
+          onChange={setFilters}
+          resultCount={packages?.length}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+      </motion.section>
+
+      <section className="relative">
+        {isLoading ? (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <PackageCardSkeleton key={i} />
+            ))}
+          </div>
+        ) : !packages?.length ? (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="flex flex-col items-center justify-center rounded-xl border border-dashed py-16 text-center"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            <MapPin className="size-12 text-muted-foreground" />
+            <h2 className="mt-4 font-semibold">Nenhum pacote encontrado</h2>
+            <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+              Tente ajustar os filtros ou o termo de busca.
+            </p>
+          </motion.div>
+        ) : (
+          <motion.div
+            layout
+            className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+            initial="hidden"
+            animate="visible"
+            variants={{
+              visible: { transition: { staggerChildren: 0.05 } },
+              hidden: {},
+            }}
           >
-            Documentation
-          </a>
+            {packages.map((pkg, i) => (
+              <PackageCard key={pkg.id} pkg={pkg} index={i} />
+            ))}
+          </motion.div>
+        )}
+        {isFetching && !isLoading && (
+          <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-background/20" />
+        )}
+      </section>
+
+      <section id="como-funciona" className="mt-20 scroll-mt-8">
+        <h2 className="mb-6 text-xl font-semibold">Como funciona</h2>
+        <div className="grid gap-6 md:grid-cols-3">
+          <div className="rounded-lg border bg-card p-6">
+            <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-lg font-bold text-primary">
+              1
+            </span>
+            <h3 className="mt-4 font-medium">Escolha o pacote</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Navegue pelos pacotes, filtre por cidade, preço e duração e escolha sua viagem.
+            </p>
+          </div>
+          <div className="rounded-lg border bg-card p-6">
+            <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-lg font-bold text-primary">
+              2
+            </span>
+            <h3 className="mt-4 font-medium">Selecione data e pessoas</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Escolha a data no calendário e a quantidade de pessoas. Sua vaga fica garantida por 10 minutos.
+            </p>
+          </div>
+          <div className="rounded-lg border bg-card p-6">
+            <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-lg font-bold text-primary">
+              3
+            </span>
+            <h3 className="mt-4 font-medium">Pague e confirme</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Finalize o pagamento no checkout e receba seu voucher por e-mail.
+            </p>
+          </div>
         </div>
-      </main>
+      </section>
     </div>
-  );
+  )
 }
